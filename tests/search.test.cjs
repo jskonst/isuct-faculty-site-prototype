@@ -1,0 +1,11 @@
+const fs=require('node:fs');const assert=require('node:assert/strict');const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const code=html.match(/<script>([\s\S]+?)<\/script>/)[1];
+const find=new Function(code.slice(0,code.indexOf('const input='))+'\nreturn findAnswers;')();
+const cases=[['Как поступить?','#question-entry'],['Где расписание?','#question-schedule'],['Как выбрать профиль?','#question-profile'],['Где деканат?','#contact'],['где общежитие','#question-dorm'],['moodle','https://edu.isuct.ru/'],['иностранным студентам','#question-foreign'],['космическая яхта',null],['',null],['баллы егэ','#question-entry'],['хочу медицинскую химию','#programs']];
+for(const [query,target] of cases)assert.equal(find(query)[0]?.href??null,target,query);
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
+assert.equal(ids.length,new Set(ids).size);
+for(const [_,id] of html.matchAll(/href="#([^"]+)"/g))assert(ids.includes(id),id);
+assert(html.includes('name="robots" content="noindex,nofollow"'));
+assert(!html.match(/<script\s+src=/));console.log(cases.length+' search scenarios, unique ids, internal anchors and no remote scripts: OK');
