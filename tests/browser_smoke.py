@@ -9,6 +9,19 @@ with sync_playwright() as p:
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.goto((ROOT/"index.html").as_uri())
         assert page.locator("h1").is_visible()
+        assert page.locator(".hero-visual img").is_visible()
+        page.locator(".hero-visual img").evaluate("img => img.decode()")
+        assert page.locator(".hero-visual img").evaluate("img => img.naturalWidth >= 900")
+        assert page.get_by_text("Концептуальная иллюстрация · не фото ИГХТУ",exact=True).count()==2
+        if width>=1200:
+            assert page.locator("#query").bounding_box()["y"] < height
+        # The lower image is lazy loaded; verify after bringing it into view.
+        page.locator(".story-photo img").scroll_into_view_if_needed()
+        page.locator(".story-photo img").evaluate("img => img.decode()")
+        assert page.locator(".story-photo img").evaluate("img => img.naturalWidth >= 900")
+        assert page.locator(".story-link").get_attribute("href")=="#school-projects"
+        assert page.locator("#school-projects").count()==1
+        page.locator("#main").scroll_into_view_if_needed()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),width
         assert page.get_by_role("button",name="Как поступить?").is_visible()
         page.get_by_role("button",name="Как поступить?").click()
@@ -29,7 +42,8 @@ with sync_playwright() as p:
         assert not page.locator("#designPopover").is_visible()
         toggle.click()
         assert toggle.get_attribute("aria-pressed")=="true"
-        assert page.locator(".design-note-button").count()==14
+        assert page.locator(".design-note-button").count()==15
+        assert page.get_by_role("button",name="Пояснение: Человеческий образ учебной среды",exact=True).count()==1
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),width
         note=page.get_by_role("button",name="Пояснение: Поиск вопросом",exact=True)
         panel=page.locator("#designPopover")
